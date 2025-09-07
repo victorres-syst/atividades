@@ -1,0 +1,121 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+
+# --- Carrega o conjunto de dados ---
+try:
+    df = pd.read_csv('train.csv')
+    print("Conjunto de dados carregado com sucesso!")
+    print(df.head())  # Mostra as primeiras 5 linhas para verificar
+except FileNotFoundError:
+    print("Erro: O arquivo 'train.csv' não foi encontrado. Certifique-se de que ele está na mesma pasta do script.")
+    exit()
+
+# --- Tratamento de valores ausentes ---
+print("\nValores ausentes por coluna antes do tratamento:")
+print(df.isnull().sum())
+
+# Substituir 'Age' (Idade) pela mediana
+idade_mediana = df['Age'].median()
+df['Age'].fillna(idade_mediana, inplace=True)
+print(f"\nIdades ausentes substituídas pela mediana: {idade_mediana}")
+
+# Substituir 'Embarked' (Porto de Embarque) pela moda
+embarque_moda = df['Embarked'].mode()[0]
+df['Embarked'].fillna(embarque_moda, inplace=True)
+print(f"Portos de embarque ausentes substituídos pela moda: {embarque_moda}")
+
+# Substituir 'Fare' (Tarifa), se necessário
+if df['Fare'].isnull().sum() > 0:
+    tarifa_mediana = df['Fare'].median()
+    df['Fare'].fillna(tarifa_mediana, inplace=True)
+    print(f"Tarifas ausentes substituídas pela mediana: {tarifa_mediana}")
+
+print("\nValores ausentes após o tratamento:")
+print(df.isnull().sum())
+
+# --- Codificação de variáveis categóricas ---
+le_sexo = LabelEncoder()
+df['Sexo_Codificado'] = le_sexo.fit_transform(df['Sex'])
+print("\nColuna 'Sex' codificada para numérica.")
+
+le_embarque = LabelEncoder()
+df['Embarque_Codificado'] = le_embarque.fit_transform(df['Embarked'])
+print("Coluna 'Embarked' codificada para numérica.")
+
+# One-Hot Encoding para 'Pclass'
+df = pd.get_dummies(df, columns=['Pclass'], prefix='Classe')
+print("Coluna 'Pclass' convertida usando One-Hot Encoding.")
+
+print("\nDataFrame após a codificação de dados categóricos:")
+print(df.head())
+
+# --- Padronização de colunas numéricas ---
+colunas_para_padronizar = ['Age', 'Fare']
+scaler = StandardScaler()
+df[colunas_para_padronizar] = scaler.fit_transform(df[colunas_para_padronizar])
+print("\nColunas numéricas padronizadas.")
+
+# --- Visualizações ---
+sns.set_style('whitegrid')
+plt.rcParams['figure.figsize'] = (10, 6)
+
+# a) Distribuição de Sobreviventes (Gráfico de Pizza)
+print("\nGerando Gráfico de Pizza (Sobreviventes)...")
+sobreviventes_contagem = df['Survived'].value_counts()
+sobreviventes_rotulos = ['Morreu' if valor == 0 else 'Sobreviveu' for valor in sobreviventes_contagem.index]
+
+plt.figure(figsize=(8, 8))
+plt.pie(sobreviventes_contagem, labels=sobreviventes_rotulos, autopct='%1.1f%%', startangle=140, colors=['#4285F4', '#DB4437'])
+plt.title('Distribuição de Sobreviventes no Titanic')
+plt.axis('equal')
+plt.show()
+
+# b) Distribuição de Passageiros por Classe (Gráfico de Barras)
+print("Gerando Gráfico de Barras (Passageiros por Classe)...")
+plt.figure(figsize=(8, 6))
+sns.countplot(x='Pclass', data=pd.read_csv('train.csv'), palette='viridis')  # usa dados originais para ver classes 1,2,3
+plt.title('Número de Passageiros por Classe')
+plt.xlabel('Classe do Passageiro')
+plt.ylabel('Número de Passageiros')
+plt.show()
+
+# c) Taxa de Sobrevivência por Classe (Gráfico de Barras)
+print("Gerando Gráfico de Barras (Taxa de Sobrevivência por Classe)...")
+plt.figure(figsize=(8, 6))
+sns.barplot(x='Pclass', y='Survived', data=pd.read_csv('train.csv'), palette='plasma')
+plt.title('Taxa de Sobrevivência por Classe')
+plt.xlabel('Classe do Passageiro')
+plt.ylabel('Taxa de Sobrevivência')
+plt.show()
+
+# d) Distribuição de Idades (Histograma)
+print("Gerando Histograma (Distribuição de Idades)...")
+plt.figure(figsize=(10, 6))
+sns.histplot(df['Age'], bins=30, kde=True, color='skyblue')
+plt.title('Distribuição de Idades dos Passageiros')
+plt.xlabel('Idade (padronizada)')
+plt.ylabel('Frequência')
+plt.show()
+
+# e) Taxa de Sobrevivência por Sexo (Gráfico de Barras)
+print("Gerando Gráfico de Barras (Taxa de Sobrevivência por Sexo)...")
+plt.figure(figsize=(8, 6))
+sns.barplot(x='Sex', y='Survived', data=df, palette='rocket')
+plt.title('Taxa de Sobrevivência por Sexo')
+plt.xlabel('Sexo')
+plt.ylabel('Taxa de Sobrevivência')
+plt.show()
+
+# f) Dispersão entre Idade e Tarifa (Gráfico de Dispersão)
+print("Gerando Gráfico de Dispersão (Idade vs. Tarifa)...")
+plt.figure(figsize=(10, 6))
+sns.scatterplot(x='Age', y='Fare', hue='Survived', data=df, palette='coolwarm', alpha=0.6)
+plt.title('Dispersão entre Idade e Tarifa, por Sobrevivência')
+plt.xlabel('Idade (padronizada)')
+plt.ylabel('Tarifa (padronizada)')
+plt.legend(title='Sobrevivência', loc='upper right', labels=['Morreu', 'Sobreviveu'])
+plt.show()
+
+print("\nTodas as visualizações foram geradas com sucesso!")
